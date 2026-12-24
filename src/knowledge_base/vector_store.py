@@ -21,17 +21,32 @@ from .starter_corpus import STARTER_DOCUMENTS
 
 logger = logging.getLogger(__name__)
 
-try:
-    import chromadb
-    HAS_CHROMADB = True
-except ImportError:  # pragma: no cover - depends on environment
-    HAS_CHROMADB = False
+# OVERLAP_LITE=1 is for small hosts (e.g. 512 MB): ChromaDB, the embedding model and torch are never
+# imported, retrieval uses keyword matching and similarity uses hashed word vectors (see lite_embedder).
+LITE_MODE = os.getenv("OVERLAP_LITE", "0") == "1"
 
-try:
-    from sentence_transformers import SentenceTransformer
-    HAS_ST = True
-except ImportError:  # pragma: no cover - depends on environment
-    HAS_ST = False
+HAS_CHROMADB = HAS_ST = False
+if not LITE_MODE:
+    try:
+        import chromadb
+        HAS_CHROMADB = True
+    except ImportError:  # pragma: no cover - depends on environment
+        pass
+    try:
+        from sentence_transformers import SentenceTransformer
+        HAS_ST = True
+    except ImportError:  # pragma: no cover - depends on environment
+        pass
+
+
+def lite_embedder():
+    """Stateless keyword vectors (hashed unigrams + bigrams, L2-normalised). Not semantic."""
+    import numpy as np
+    from sklearn.feature_extraction.text import HashingVectorizer
+    vec = HashingVectorizer(n_features=2 ** 15, ngram_range=(1, 2), stop_words="english",
+                            alternate_sign=False, norm="l2")
+    return lambda texts: np.asarray(vec.transform(list(texts)).toarray(), dtype=np.float32)
+
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _MODEL_CACHE: Dict[str, Any] = {}   # one embedding model per process, not per knowledge base
@@ -114,7 +129,9 @@ class QuantumKnowledgeBase:
 
     # ----------------------------------------------------------------- setup
     def _initialize_backends(self) -> None:
-        if not HAS_ST:
+        if LITE_MODE:
+            self.degraded_reasons.append("lite mode (OVERLAP_LITE=1): semantic embeddings are off on this host")
+        elif not HAS_ST:
             self.degraded_reasons.append("sentence-transformers is not installed")
         else:
             try:
@@ -122,7 +139,9 @@ class QuantumKnowledgeBase:
             except Exception as exc:
                 self.degraded_reasons.append(f"embedding model '{self.model_name}' failed to load: {exc}")
 
-        if not HAS_CHROMADB:
+        if LITE_MODE:
+            pass
+        elif not HAS_CHROMADB:
             self.degraded_reasons.append("chromadb is not installed")
         elif self.embedding_model is not None:
             try:

@@ -1,0 +1,18 @@
+# Render Blueprint: one free Docker web service running Overlap in lite mode.
+# GEMINI_API_KEY is not stored here; Render asks for it when the Blueprint is created.
+services:
+  - type: web
+    name: overlap
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    autoDeploy: true
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: OVERLAP_LITE
+        value: "1"

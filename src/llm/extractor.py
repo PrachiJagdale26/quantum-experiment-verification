@@ -626,6 +626,16 @@ class ProposalExtractor:
                         if exp["gates"] and not exp.get("num_qubits"):
                             exp["has_executable_circuit"] = False
 
+            # Models often list references as plain strings; keep them (labelled as unverified reference text)
+            # instead of letting one field's shape discard the whole analysis.
+            cites = parsed_json.get("evidence_and_citations")
+            if isinstance(cites, list):
+                parsed_json["evidence_and_citations"] = [
+                    c if isinstance(c, dict) else {"reference": str(c), "source": "model output (not verified)"}
+                    for c in cites if c]
+            elif cites is not None:
+                parsed_json["evidence_and_citations"] = []
+
             # Backfill gap signals the model left empty from the paper's own sentences.
             signals = extract_paper_signals(raw_text)
             for field, key in (("limitations", "limitations"), ("future_work", "future_work"),

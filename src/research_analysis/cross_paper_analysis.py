@@ -68,8 +68,10 @@ class CorpusAnalysis:
 
 
 def default_embedder() -> Callable[[List[str]], np.ndarray]:
-    from ..knowledge_base.vector_store import _load_embedding_model
+    from ..knowledge_base.vector_store import LITE_MODE, _load_embedding_model, lite_embedder
     import os
+    if LITE_MODE:
+        return lite_embedder()
     model = _load_embedding_model(os.getenv("EMBEDDING_MODEL_NAME") or "all-MiniLM-L6-v2")
     return lambda texts: np.asarray(model.encode(texts, normalize_embeddings=True))
 

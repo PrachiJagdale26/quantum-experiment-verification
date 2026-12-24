@@ -1,0 +1,27 @@
+# Runtime packages for the Render free plan (lite mode, 512 MB): no torch, sentence-transformers or ChromaDB.
+# Pinned to the versions the app was tested with locally. Test-only packages (pytest) are left out.
+streamlit==1.66.1
+pymupdf==2.2
+pydantic==2.14.4
+qiskit==2.6.1
+qiskit-aer==0.18.4
+numpy==2.5.5
+pandas==2.3.3
+python-dotenv==1.2.3
+requests==2.32.5
+altair==6.3.0
+tabulate==0.10.0
+PyPDF2==3.0.1
+python-docx>=1.0.0
+google-genai==2.34.0
+langgraph==1.2.24
+langchain-core==1.8.4
+langgraph-checkpoint-sqlite==3.1.3
+sqlalchemy==2.0.52
+rank-bm25==0.2.2
+rapidfuzz==3.14.6
+reportlab==5.1.2
+httpx==0.28.1
+tenacity==9.1.4
+diskcache==5.6.3
+scikit-learn==1.8.0
